@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Quiz de Reumatología (50 preguntas)</title>
+<style>
+  :root { --bg:#0f172a; --card:#111827; --ink:#e5e7eb; --muted:#9ca3af; --ok:#10b981; --bad:#ef4444; --accent:#6366f1;}
+  body{margin:0;font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,#0b1022,#0d1328);}
+  header{padding:20px 16px;color:var(--ink);text-align:center;}
+  .wrap{max-width:980px;margin:0 auto;padding:16px;}
+  .card{background:rgba(17,24,39,.8);border:1px solid rgba(99,102,241,.2);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:20px;margin-bottom:16px;color:var(--ink);}
+  .q{font-weight:700;margin-bottom:10px}
+  .opt{display:block;padding:10px 12px;border:1px solid rgba(255,255,255,.07);border-radius:10px;margin:8px 0;cursor:pointer;transition:.15s}
+  .opt:hover{background:rgba(99,102,241,.08);border-color:rgba(99,102,241,.35)}
+  .meta{color:var(--muted);font-size:.9rem}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  button{appearance:none;border:0;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer}
+  .primary{background:var(--accent);color:white}
+  .ghost{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.15)}
+  .success{color:var(--ok);font-weight:800}
+  .error{color:var(--bad);font-weight:800}
+  .scorebox{font-size:1.1rem}
+  .hidden{display:none}
+  .pill{display:inline-block;padding:.15rem .5rem;border:1px solid rgba(255,255,255,.15);border-radius:999px;font-size:.75rem;color:var(--muted);margin-left:.5rem}
+  footer{color:var(--muted);text-align:center;padding:24px 12px}
+  code.badge{background:#111827;border:1px solid rgba(255,255,255,.1);padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Quiz de Reumatología</h1>
+  <p class="meta">50 preguntas, opciones aleatorias, resultado al finalizar.</p>
+</header>
+
+<div class="wrap">
+  <div class="card" id="intro">
+    <p>Cuando hagas clic en <b>Comenzar</b>, se barajarán las preguntas y las opciones. Puedes cambiar respuestas antes de enviar.</p>
+    <div class="row">
+      <button class="primary" id="startBtn">Comenzar</button>
+      <button class="ghost" id="allBtn">Marcar todas en blanco</button>
+    </div>
+  </div>
+
+  <div id="quiz"></div>
+
+  <div class="card hidden" id="submitCard">
+    <div class="row">
+      <button class="primary" id="submitBtn">Enviar y ver puntaje</button>
+      <button class="ghost" id="retryBtn">Reiniciar</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="scorebox" id="scoreText"></div>
+    <div id="details"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="ghost" onclick="window.scrollTo({top:0,behavior:'smooth'})">Volver arriba</button>
+      <button class="primary" id="retryBtn2">Volver a intentar</button>
+    </div>
+  </div>
+
+  <footer>
+    <p>Preguntas basadas en apuntes de Lupus, Vasculitis, Miopatías Inflamatorias y Sjögren. Fuente: <code class="badge">Apuntes de Reumatología (PDF)</code>.  [oai_citation:1‡REUMATOLOGÍA .pdf](sediment://file_00000000bb6861f5aac616d8f75b8368)</p>
+  </footer>
+</div>
+
+<script>
+const preguntas = [
+  // 1 Lupus: predominio
+  {q:"¿En qué población es más frecuente el Lupus Eritematoso Sistémico (LES)?",
+   a:"Predominio femenino",
+   o:["Predominio masculino","Igual en ambos sexos","Exclusivo de adolescentes varones"],
+   t:"LES – epidemiología"},
+
+  // 2 Lupus: grupos con mayor agresividad
+  {q:"¿Qué grupos muestran mayor agresividad de LES (neurológica/renal)?",
+   a:"Raza negra e hispanos",
+   o:["Asiáticos del sur","Europeos nórdicos","Población indígena andina exclusivamente"],
+   t:"LES – agresividad por grupo"},
+
+  // 3 LES: signo típico
+  {q:"El ‘eritema en alas de mariposa’ del LES típico:",
+   a:"Respeta el surco nasogeniano",
+   o:["Infiltra el surco nasogeniano","Afecta siempre párpados con edema duro","Siempre deja cicatriz pigmentada"],
+   t:"LES cutáneo agudo"},
+
+  // 4 Fotosensibilidad
+  {q:"La fotosensibilidad en LES ocurre aproximadamente en:",
+   a:"Alrededor del 70% de pacientes",
+   o:["Menos del 10%","Entre 20–30%","Solo en pacientes con anti-Ro positivo"],
+   t:"LES – fotosensibilidad"},
+
+  // 5 Desencadenante ambiental
+  {q:"Desencadenante ambiental fuertemente relacionado con LES:",
+   a:"Radiación ultravioleta",
+   o:["Hipotermia","Altitud elevada","Deficiencia de vitamina C"],
+   t:"LES – ambiente"},
+
+  // 6 Asociaciones HLA
+  {q:"HLA más asociados a LES incluidos en los apuntes:",
+   a:"DR2, DR3 y B8",
+   o:["DR4 y B27","DQ2 y DQ8","B51 y Cw6"],
+   t:"LES – genética"},
+
+  // 7 Manifestación más frecuente
+  {q:"Lo más frecuente en LES a nivel musculoesquelético es:",
+   a:"Artritis no erosiva con subluxaciones (artropatía de Jaccoud)",
+   o:["Artritis erosiva tipo AR","Artrosis avanzada","Anquilosis sacroilíaca obligada"],
+   t:"LES – articular"},
+
+  // 8 Hematología típica
+  {q:"En serie blanca del LES se observa con frecuencia:",
+   a:"Leucopenia con linfopenia",
+   o:["Neutrofilia marcada persistente","Basofilia aislada","Linfocitosis reactiva marcada"],
+   t:"LES – hematología"},
+
+  // 9 Anemia criterio DX
+  {q:"Anemia que ‘da la firma’ y es criterio diagnóstico en LES:",
+   a:"Anemia hemolítica autoinmune por anticuerpos calientes",
+   o:["Anemia microcítica por ferropenia","Anemia megaloblástica por B12","Anemia aplásica pura"],
+   t:"LES – anemia"},
+
+  // 10 Síndrome de Evans
+  {q:"El ‘síndrome de Evans’ en el contexto de LES corresponde a:",
+   a:"Anemia hemolítica autoinmune + trombocitopenia",
+   o:["Anemia megaloblástica + neutropenia","Pancitopenia con blastos","Trombosis + eritrocitosis"],
+   t:"LES – Evans"},
+
+  // 11 LES subagudo
+  {q:"El lupus cutáneo subagudo (anular policíclico) se asocia con:",
+   a:"Anti-Ro/SSA y Anti-RNA positivos; poca afectación renal/neurológica",
+   o:["Anti-centromero y afectación renal grave","Anti-Jo1 y neumonitis intersticial severa","Anti-Scl70 y esclerodactilia"],
+   t:"LES cutáneo subagudo"},
+
+  // 12 Discoide
+  {q:"En el lupus cutáneo crónico (discoide) es típico que:",
+   a:"Pueda dejar alopecia cicatrizal permanente",
+   o:["Siempre evoluciona a nefritis difusa","No deja cambios de pigmentación","Produce inevitablemente Raynaud severo"],
+   t:"LES discoide"},
+
+  // 13 Neurológico criterio
+  {q:"Manifestaciones neurológicas que son criterio diagnóstico de LES:",
+   a:"Convulsiones y psicosis",
+   o:["Polineuropatía motora pura","Cefalea tensional","Hipoacusia súbita bilateral"],
+   t:"LES – neuro"},
+
+  // 14 Cardio: serositis
+  {q:"En LES, la inflamación de membranas (serositis) puede conducir a:",
+   a:"Pericarditis constrictiva o taponamiento por derrame",
+   o:["Estenosis aórtica calcificada","Miocardiopatía arritmogénica del VD","Endocarditis infecciosa por S. aureus"],
+   t:"LES – cardio"},
+
+  // 15 Manifestación más grave respiratoria
+  {q:"Complicación pulmonar más temida en LES:",
+   a:"Hemorragia alveolar masiva (síndrome riñón-pulmón)",
+   o:["Asma persistente severa","Neumotórax espontáneo primario","Derrame pleural quiloso"],
+   t:"LES – pulmón"},
+
+  // 16 Marcador específico pronóstico renal
+  {q:"Ac altamente específico que orienta a nefropatía lúpica y pronóstico:",
+   a:"Anti-DNA de doble cadena (anti-dsDNA)",
+   o:["ANA por IFI a título bajo","Anti-histona aislado","FR IgM positivo"],
+   t:"LES – laboratorio"},
+
+  // 17 Anti-histona
+  {q:"Anticuerpo asociado a ‘lupus por fármacos’:",
+   a:"Anti-histona",
+   o:["Anti-Sm","Anti-CCP","Anti-centromero"],
+   t:"LES farmacológico"},
+
+  // 18 Nefropatía lúpica IV
+  {q:"La clase IV (difusa) de nefropatía lúpica se caracteriza por:",
+   a:"+50% de glomérulos afectados, síndrome nefrótico impuro",
+   o:["Cambios mínimos sin clínica","Proliferación mesangial leve","Nefrótico puro membranosa (clase V)"],
+   t:"LES – riñón"},
+
+  // 19 Tratamiento base LES grave renal
+  {q:"Esquema típico en nefritis lúpica clase III–IV:",
+   a:"Corticoides + ciclofosfamida (bolos) o micofenolato",
+   o:["Solo AINEs a demanda","Metotrexato en monoterapia","Sulfasalazina con bajas dosis de esteroide"],
+   t:"LES – tratamiento"},
+
+  // 20 Embarazo y LES
+  {q:"Sobre embarazo en LES, lo correcto es:",
+   a:"Se recomienda cuando la enfermedad está inactiva",
+   o:["Está contraindicado siempre","Reduce permanentemente la fertilidad","Requiere suspender todo tratamiento"],
+   t:"LES – embarazo"},
+
+  // 21 Neonatal
+  {q:"En lupus neonatal puede ocurrir:",
+   a:"Bloqueo auriculoventricular congénito permanente",
+   o:["Persistencia de ductus por anti-dsDNA","Tetralogía de Fallot","Hipertensión pulmonar idiopática"],
+   t:"Lupus neonatal"},
+
+  // 22 Vasculitis: clasificación
+  {q:"La vasculitis se clasifica principalmente según:",
+   a:"Tamaño del vaso afectado (grandes, medianos, pequeños)",
+   o:["Tiempo de evolución (aguda, crónica)","Tipo de tejido conectivo","Sexo del paciente"],
+   t:"Vasculitis – clasificación"},
+
+  // 23 Arteritis de células gigantes – edad
+  {q:"Arteritis de células gigantes suele presentarse en:",
+   a:">50 años, pico alrededor de 80",
+   o:["Niños <5 años","Adolescentes","Mujeres 20–30 años japonesas"],
+   t:"ACG – edad"},
+
+  // 24 ACG – clínica clave
+  {q:"Síntoma típico en arteritis de células gigantes:",
+   a:"Cefalea hemicraneana y claudicación mandibular",
+   o:["Hemoptisis masiva","Eritema malar","Poliuria y polidipsia"],
+   t:"ACG – clínica"},
+
+  // 25 ACG – complicación visual
+  {q:"Complicación visual temida en ACG:",
+   a:"Ceguera por neuritis óptica isquémica anterior",
+   o:["Retinopatía diabética","Desprendimiento de retina exudativo","Neuromielitis óptica"],
+   t:"ACG – visión"},
+
+  // 26 ACG – laboratorio
+  {q:"Hallazgo de laboratorio muy sugestivo en ACG:",
+   a:"VSG muy elevada (≈ >100 mm/h)",
+   o:["ANA alto título","ANCA-C positivo universal","Eosinofilia extrema obligada"],
+   t:"ACG – laboratorio"},
+
+  // 27 ACG – tratamiento
+  {q:"Tratamiento de ACG confirmada (sin ceguera):",
+   a:"Corticoides dosis altas (~1 mg/kg/día)",
+   o:["AINEs en monoterapia","Antimaláricos en monoterapia","Antibióticos de amplio espectro"],
+   t:"ACG – tratamiento"},
+
+  // 28 Takayasu – vaso
+  {q:"La enfermedad de Takayasu afecta principalmente:",
+   a:"Aorta y sus ramas (gran vaso)",
+   o:["Arteriolas intrarrenales","Vénulas poscapilares","Capilares alveolares"],
+   t:"Takayasu – vaso"},
+
+  // 29 Takayasu – clínica superior
+  {q:"Síntoma frecuente en Takayasu por afectación de subclavia:",
+   a:"Claudicación de miembros superiores y disminución de pulsos",
+   o:["Hepatoesplenomegalia masiva","Distrofia ungueal","Prurito acuagénico"],
+   t:"Takayasu – clínica"},
+
+  // 30 PAN – pulmón
+  {q:"En poliarteritis nodosa (PAN) típica, respecto al pulmón:",
+   a:"No afecta el pulmón de forma característica",
+   o:["Causa capilaritis pulmonar con hemorragia","Produce enfisema bulloso","Genera asma eosinofílica"],
+   t:"PAN – órgano"},
+
+  // 31 PAN – asociaciones
+  {q:"PAN se ha asociado clásicamente a:",
+   a:"Infección por VHB",
+   o:["Virus de Epstein-Barr exclusivamente","VIH como requisito","Fiebre Q"],
+   t:"PAN – asociación"},
+
+  // 32 PAN – hallazgo angiografía
+  {q:"Hallazgo angiográfico típico en PAN:",
+   a:"Microaneurismas con ‘signo en rosario’",
+   o:["Árbol en brote","Vidrio esmerilado difuso","Trombo en silla de montar"],
+   t:"PAN – imagen"},
+
+  // 33 ANCA en vasculitis
+  {q:"¿Cuál de las siguientes vasculitis tiene con mayor frecuencia ANCA-P (+)?",
+   a:"Churg-Strauss (poliangeítis eosinofílica)",
+   o:["PAN clásica","Kawasaki","Buerger"],
+   t:"ANCA – patrones"},
+
+  // 34 Churg-Strauss – triada
+  {q:"Triada clínica orientadora en Churg-Strauss:",
+   a:"Rinitis, sinusitis a repetición y poliposis nasal (asma/eosinofilia)",
+   o:["Urticaria, fiebre y rash fijo","Hematuria macroscópica, edema, HTA","Cólicos biliares, ictericia, acolia"],
+   t:"Churg-Strauss – clínica"},
+
+  // 35 Churg-Strauss – mortalidad
+  {q:"Causa de muerte frecuente en Churg-Strauss:",
+   a:"Afectación coronaria (IAM) o miocardiopatía restrictiva",
+   o:["Shock séptico por neumonía neumocócica","Insuficiencia hepática fulminante","Ruptura esplénica espontánea"],
+   t:"Churg-Strauss – pronóstico"},
+
+  // 36 Granulomatosis con poliangeítis (Wegener)
+  {q:"En la granulomatosis con poliangeítis (Wegener) es típico:",
+   a:"ANCA-C (+), sinusitis necrotizante y nódulos/infiltrados pulmonares (no migratorios)",
+   o:["ANCA-P universal con asma severa","Solo piel sin compromiso renal","Pulmón normal y riñones indemnes"],
+   t:"GPA – rasgos"},
+
+  // 37 GPA – riñón
+  {q:"Lesión renal típica en GPA:",
+   a:"Glomerulonefritis rápidamente progresiva (semilunas)",
+   o:["Nefropatía membranosa pura","Cambios mínimos","Nefropatía diabética"],
+   t:"GPA – riñón"},
+
+  // 38 Behçet – criterios mayores
+  {q:"Enfermedad de Behçet: criterio muy frecuente/clave:",
+   a:"Úlceras orales recidivantes (100%)",
+   o:["Urticaria crónica","Telangiectasias ungueales","Litiasis renal recurrente"],
+   t:"Behçet – diagnóstico"},
+
+  // 39 Behçet – fenómeno
+  {q:"El ‘fenómeno de patergia’ positivo consiste en:",
+   a:"Pústula tras inyección intradérmica de suero fisiológico",
+   o:["Eritema al roce con lana","Ampolla por calor leve","Dermografismo blanco"],
+   t:"Behçet – patergia"},
+
+  // 40 Púrpura de Schönlein-Henoch
+  {q:"La púrpura de Schönlein-Henoch (IgA) se presenta típico en:",
+   a:"Niños varones, lesiones en glúteos y MI tras IVAS",
+   o:["Adultos mayores con EPOC","Neonatos con insuficiencia cardiaca","Embarazadas en tercer trimestre"],
+   t:"IgA – clínica"},
+
+  // 41 Kawasaki – riesgo
+  {q:"Complicación más temida en la fase aguda de Kawasaki:",
+   a:"Afectación cardíaca (miocarditis, aneurismas coronarios, IAM)",
+   o:["Glaucoma agudo","Insuficiencia suprarrenal","Insuficiencia pancreática exocrina"],
+   t:"Kawasaki – corazón"},
+
+  // 42 Kawasaki – tratamiento
+  {q:"Tratamiento estándar en Kawasaki según apuntes:",
+   a:"Inmunoglobulina y salicilatos",
+   o:["Corticoide en monoterapia siempre","Rivaroxabán de entrada","Tacrolimus tópico"],
+   t:"Kawasaki – tratamiento"},
+
+  // 43 Buerger
+  {q:"La enfermedad de Buerger (tromboangeítis obliterante) se asocia fuertemente a:",
+   a:"Consumo de tabaco",
+   o:["Alcohol","Exposición solar","Dietas hiperproteicas"],
+   t:"Buerger – factor de riesgo"},
+
+  // 44 Crioglobulinemia – desencadenante
+  {q:"Las crioglobulinas se caracterizan por:",
+   a:"Precipitar con el frío y resolverse con calor",
+   o:["Ser termorresistentes","Solo presentes en fiebre tifoidea","Asociarse a Raynaud exclusivamente"],
+   t:"Crioglobulinemia – fisicoquímica"},
+
+  // 45 Miopatías inflamatorias – topografía
+  {q:"Rasgo común de polimiositis/dermatomiositis:",
+   a:"Debilidad proximal con posible insuficiencia respiratoria por músculos respiratorios",
+   o:["Debilidad distal sin compromiso axial","Hiperreflexia con Babinski","Espasticidad marcada"],
+   t:"Miopatías – clínica"},
+
+  // 46 Dermatomiositis – lesiones cutáneas
+  {q:"Lesión cutánea característica de dermatomiositis:",
+   a:"Pápulas de Gottron y eritema en heliotropo",
+   o:["Nódulos reumatoideos","Xantomas tendinosos","Livedo racemosa reticulada"],
+   t:"DM – piel"},
+
+  // 47 Miopatías – laboratorio
+  {q:"Marcadores de daño muscular elevados en miopatías:",
+   a:"CPK total/aldolasa/LDH y transaminasas",
+   o:["Sólo bilirrubina indirecta","Tiroglobulina","Amilasa salival"],
+   t:"Miopatías – laboratorio"},
+
+  // 48 Sjögren – síntomas cardinales
+  {q:"Síntomas cardinales del síndrome de Sjögren primario:",
+   a:"Xerostomía y xeroftalmía",
+   o:["Hipercalcemia y poliuria","Ascitis y edemas","Hipoglucemia posprandial"],
+   t:"Sjögren – clínica"},
+
+  // 49 Sjögren – prueba
+  {q:"Prueba sencilla de valoración lagrimal descrita en los apuntes:",
+   a:"Test de Schirmer",
+   o:["Test de Tzanck","Test de Allen","Test de Romberg"],
+   t:"Sjögren – diagnóstico"},
+
+  // 50 Sjögren – anticuerpos
+  {q:"Autoanticuerpos más típicos en Sjögren primario:",
+   a:"Anti-Ro (SSA) y anti-La (SSB)",
+   o:["Anti-Scl70 y anti-centromero","Anti-Jo1 y anti-Mi2","Anti-dsDNA y anti-histona"],
+   t:"Sjögren – laboratorio"}
+];
+
+// utilidades
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]];} return arr; }
+
+let baraja = [];
+
+function renderQuiz(){
+  const cont = document.getElementById('quiz');
+  cont.innerHTML = '';
+  baraja = shuffle(preguntas.map((p,idx)=>{
+    const opts = shuffle([p.a, ...p.o]);
+    return {...p, id: idx, opts};
+  }));
+  baraja.forEach((p,ix)=>{
+    const card = document.createElement('div');
+    card.className = 'card';
+    const qid = 'q'+ix;
+    card.innerHTML = `
+      <div class="q">${ix+1}. ${p.q} <span class="pill">${p.t}</span></div>
+      ${p.opts.map((opt,k)=>{
+        const oid = `${qid}_o${k}`;
+        return `
+          <label class="opt" for="${oid}">
+            <input type="radio" name="${qid}" id="${oid}" value="${opt}" style="accent-color:#6366f1;margin-right:.5rem" />
+            ${opt}
+          </label>
+        `;
+      }).join('')}
+      <div class="meta">Pregunta ID: ${p.id+1}</div>
+    `;
+    cont.appendChild(card);
+  });
+  document.getElementById('submitCard').classList.remove('hidden');
+  document.getElementById('resultCard').classList.add('hidden');
+}
+
+function calificar(){
+  let correctas = 0;
+  let vacias = 0;
+  const det = [];
+  const cards = document.querySelectorAll('#quiz .card');
+  baraja.forEach((p,ix)=>{
+    const sel = document.querySelector(`input[name="q${ix}"]:checked`);
+    if(!sel){ vacias++; det.push({ok:false,blank:true,txt:p.q,correcta:p.a}); return; }
+    const ok = sel.value === p.a;
+    if(ok) correctas++;
+    det.push({ok,blank:false,txt:p.q,correcta:p.a,marcada:sel.value});
+  });
+  const total = baraja.length;
+  const puntaje = correctas;
+  const pct = Math.round((correctas/total)*100);
+  const scoreText = document.getElementById('scoreText');
+  scoreText.innerHTML = `
+    <div><b>Resultados</b></div>
+    <div>Correctas: <span class="success">${correctas}</span> / ${total} &nbsp; | &nbsp;
+         Blancas: ${vacias} &nbsp; | &nbsp;
+         Puntaje: <b>${puntaje}</b> &nbsp; | &nbsp; Porcentaje: <b>${pct}%</b></div>
+  `;
+  const details = document.getElementById('details');
+  details.innerHTML = det.map((d,i)=>{
+    if(d.blank){
+      return `<p><b>${i+1}.</b> ${d.txt}<br><span class="error">Sin responder.</span> Respuesta correcta: <b>${d.correcta}</b></p>`;
+    }
+    return `<p><b>${i+1}.</b> ${d.txt}<br>${d.ok?'<span class="success">¡Correcto!</span>':'<span class="error">Incorrecto.</span>'} ${!d.ok?`Elegiste: <i>${d.marcada}</i> · Correcta: <b>${d.correcta}</b>`:''}</p>`;
+  }).join('');
+  document.getElementById('resultCard').classList.remove('hidden');
+  document.getElementById('resultCard').scrollIntoView({behavior:'smooth'});
+}
+
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  document.getElementById('intro').classList.add('hidden');
+  renderQuiz();
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+document.getElementById('allBtn').addEventListener('click', ()=>{ alert('OK. Al comenzar, todas quedarán en blanco hasta que elijas.'); });
+document.getElementById('submitBtn').addEventListener('click', calificar);
+document.getElementById('retryBtn').addEventListener('click', renderQuiz);
+document.getElementById('retryBtn2').addEventListener('click', renderQuiz);
+</script>
+</body>
+</html>
